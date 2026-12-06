@@ -1,104 +1,68 @@
 # 🚦 Smart Traffic Control System Using YOLOv5
 
-A Machine Learning-based Smart Traffic Control System that dynamically adjusts traffic signal timing based on vehicle density in each lane. The system uses YOLOv5 for vehicle detection and provides a simulation using Python and Streamlit.
-
----
-
-## 📸 Project Overview
-
-Traditional traffic systems use fixed timers, which often cause unnecessary congestion. This project improves traffic efficiency by:
-
-* Detecting vehicles from images or video
-* Counting cars, buses, and trucks
-* Dynamically assigning signal durations
-* Simulating traffic signals via a dashboard
+A Computer Vision-based Smart Traffic Control System that dynamically adjusts traffic signal timings based on real-time vehicle density and vehicle class (cars, heavy vehicles, two-wheelers/auto-rickshaws, and emergency vehicles) in each lane.
 
 ---
 
 ## 🧠 Features
 
-* 🔍 YOLOv5-based vehicle detection
-* 🚗 Counts cars and heavy vehicles (bus, truck)
-* ⏱️ Dynamic signal timing algorithm
-* 📊 CSV output for lane-wise traffic data
-* 🎥 Supports image and video input (Demo included)
-* 🌐 Streamlit dashboard for visualization
+* 🔍 **YOLOv5 Vehicle Detection** (supports both COCO and custom IDD/IDK20K weights)
+* 🚗 **Multi-Class Counting**: Cars, Heavy Vehicles (`bus`/`truck`), Small Vehicles (`Small_Vehicles`/`motorcycle`/`bicycle`), and Emergency Vehicles
+* ⚡ **Priority-Based Scheduling**: Serves the highest-density or emergency lane first, with a configurable yellow transition phase
+* 📊 **CSV Export & Annotated Outputs**: Exports lane-wise timings to `signal_output.csv`
+* 🎥 **Image & Video Support**: Uniformly processes `.jpg`/`.png` images and `.mp4`/`.avi` video feeds
+* 🌐 **Interactive Streamlit Dashboard**: Run detection directly from the UI, upload custom lane media, or simulate from `signal_output.csv`
 
 ---
 
 ## 📁 Project Structure
 
-```
+```text
 Smart-Traffic-Control/
-│
-├── data/                  # Input images (lanes)
+├── data/
+│   ├── images/            # Sample lane images (lane1.jpg - lane4.jpg)
+│   └── videos/            # Sample lane videos (lane1.mp4, lane2.mp4)
 ├── Demo.mp4               # Demo video
+├── app.py                 # Streamlit interactive dashboard
+├── main.py                # CLI detection + timing pipeline
+├── detect.py              # YOLOv5 model loading & vehicle counting
+├── traffic_logic.py       # Dynamic signal timing & priority scheduler
+├── media_utils.py         # Unified image/video loading & preprocessing
+├── train.py               # YOLOv5 fine-tuning script
+├── requirements.txt       # Python dependencies
+├── signal_output.csv      # Generated lane timing output
+├── PROJECT_REPORT.md      # Detailed architecture & research report
 ├── LICENSE
-├── README.md
-│
-├── app.py                 # Streamlit dashboard
-├── main.py                # Main execution script
-├── detect.py              # YOLOv5 detection logic
-├── traffic_logic.py       # Signal timing algorithm
-├── utils.py               # Helper functions
-├── train.py               # Model training script
-│
-├── requirement.txt        # Dependencies
-├── signal_output.csv      # Output results
+└── README.md
 ```
 
 ---
 
 ## ⚙️ Installation
 
-### 1. Clone Repository
-
 ```bash
 git clone https://github.com/piyushnitkkr/Smart-Traffic-Control.git
 cd Smart-Traffic-Control
-```
-
-### 2. Install Dependencies
-
-```bash
-pip install -r requirement.txt
-```
-
-### 3. Clone YOLOv5
-
-```bash
+pip install -r requirements.txt
 git clone https://github.com/ultralytics/yolov5
 ```
 
 ---
 
-## 📥 Dataset
-
-Download the dataset from the official sources:
-
-* Indian Driving Dataset (IDD): [https://idd.insaan.iiit.ac.in/](https://idd.insaan.iiit.ac.in/)
-* IDD Detection Dataset: [https://cvit.iiit.ac.in/research/projects/cvit-projects/idd-detection](https://cvit.iiit.ac.in/research/projects/cvit-projects/idd-detection)
-
-After downloading, convert or arrange the dataset in YOLO format if needed.
-
----
-
 ## 🚀 Usage
 
-### ▶️ Run Detection + Signal Logic
+### ▶️ Run Detection + Signal Logic (CLI)
 
 ```bash
 python main.py
 ```
 
-This will:
+Optional flags:
 
-* Process lane images from `/data`
-* Detect vehicles
-* Calculate signal timing
-* Save output in `signal_output.csv`
-
----
+```bash
+python main.py --sources data/images/lane1.jpg data/images/lane2.jpg --save-annotated outputs --conf 0.4
+python main.py --sources data/videos/lane1.mp4 data/videos/lane2.mp4 --no-prioritize
+```
 
 ### 🌐 Run Streamlit Dashboard
 
@@ -106,73 +70,23 @@ This will:
 streamlit run app.py
 ```
 
----
-
-## 🧠 Signal Timing Logic
-
-The system assigns time using:
-
-```
-duration = base_time + (cars × weight1) + (trucks/buses × weight2)
-```
-
-* Cars → lower weight
-* Trucks/Buses → higher weight
-* Max cap applied to avoid starvation
-
----
-
-## 🏋️ Model Training (Optional)
+### 🏋️ Fine-Tune YOLOv5 on IDD / IDK20K
 
 ```bash
-python train.py
-```
-
-* Uses YOLOv5 pretrained weights
-* Can be fine-tuned on custom datasets (IDD / IDK20K)
-
----
-
-## 📊 Output Example
-
-| Lane | Cars | Big Vehicles | Duration (sec) |
-| ---- | ---- | ------------ | -------------- |
-| 1    | 10   | 2            | 38             |
-| 2    | 5    | 1            | 24             |
-
-Saved as:
-
-```
-signal_output.csv
+python train.py --data idd_dataset/data.yaml --weights yolov5s.pt --epochs 50
 ```
 
 ---
 
-## 🎥 Demo
+## 🧠 Signal Timing Formula
 
-A demo video is included in the repository:
+$$\text{Duration} = \min\big(10 + 2 \cdot N_{\text{cars}} + 4 \cdot N_{\text{big}} + 1 \cdot N_{\text{small}},\ 80\big)$$
 
-```
-Demo.mp4
-```
-
----
-
-## 🔮 Future Improvements
-
-* 🚦 Real-time CCTV feed integration
-* 🧠 Reinforcement Learning-based signal optimization
-* 📍 Multi-intersection coordination
-* ☁️ Deployment on cloud with GPU
+* **Max Cap (`80s`)** prevents starvation on other lanes.
+* **Priority Score** serves higher-density lanes (and emergency vehicles) first.
 
 ---
 
 ## 📜 License
 
-This project is licensed under the MIT License.
-
----
-
-## ⭐ Support
-
-If you found this project useful, consider giving it a ⭐ on GitHub.
+This project is licensed under the MIT License — see [LICENSE](LICENSE).

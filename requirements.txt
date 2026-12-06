@@ -1,0 +1,13 @@
+numpy<2
+torch
+ultralytics
+opencv-python
+matplotlib
+seaborn
+pandas
+streamlit
+PyYAML
+Pillow
+scipy
+tqdm
+requests

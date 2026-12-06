@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Large model weights & datasets
+*.pt
+idd20k_lite/
+idd_dataset/
+yolov5/
+data/videos/
+
+# Generated outputs
+outputs/

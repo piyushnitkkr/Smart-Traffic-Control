@@ -1,5 +1,5 @@
-Lane,Cars,Bigs,Duration
-1,23,6,80
-2,15,1,44
-3,13,2,44
-4,12,2,42
+Lane,Cars,Bigs,Smalls,Emergency,Duration
+1,23,6,0,0,80
+2,15,1,0,0,44
+3,13,2,0,0,44
+4,12,2,0,0,42
